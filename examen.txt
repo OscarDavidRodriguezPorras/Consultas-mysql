@@ -1,0 +1,203 @@
+-- Crear la base de datos
+CREATE DATABASE IF NOT EXISTS centro_salud DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE centro_salud;
+
+-- 1. Tabla Base: Persona
+CREATE TABLE persona (
+    id_persona INT AUTO_INCREMENT PRIMARY KEY,
+    dni VARCHAR(12) NOT NULL UNIQUE,
+    nombre VARCHAR(50) NOT NULL,
+    apellidos VARCHAR(100) NOT NULL,
+    telefono VARCHAR(15),
+    email VARCHAR(100),
+    direccion VARCHAR(150)
+) ENGINE=InnoDB;
+
+-- 2. Tabla: Empleado (No médicos)
+CREATE TABLE empleado (
+    id_empleado INT PRIMARY KEY,
+    tipo_empleado ENUM('ATS', 'Auxiliar', 'Celador', 'Administrativo') NOT NULL,
+    fecha_contratacion DATE NOT NULL,
+    FOREIGN KEY (id_empleado) REFERENCES persona(id_persona) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 3. Tabla: Medico
+CREATE TABLE medico (
+    id_medico INT PRIMARY KEY,
+    num_colegiado VARCHAR(20) NOT NULL UNIQUE,
+    tipo_medico ENUM('Titular', 'Interino', 'Sustituto') NOT NULL,
+    FOREIGN KEY (id_medico) REFERENCES persona(id_persona) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 4. Tabla: Horario Médico
+CREATE TABLE horario_medico (
+    id_horario INT AUTO_INCREMENT PRIMARY KEY,
+    id_medico INT NOT NULL,
+    dia_semana ENUM('Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo') NOT NULL,
+    hora_inicio TIME NOT NULL,
+    hora_fin TIME NOT NULL,
+    FOREIGN KEY (id_medico) REFERENCES medico(id_medico) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 5. Tabla: Sustituciones
+CREATE TABLE sustitucion (
+    id_sustitucion INT AUTO_INCREMENT PRIMARY KEY,
+    id_medico_sustituido INT NOT NULL,
+    id_medico_sustituto INT NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    CONSTRAINT chk_fechas_sust CHECK (fecha_fin >= fecha_inicio),
+    FOREIGN KEY (id_medico_sustituido) REFERENCES medico(id_medico) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (id_medico_sustituto) REFERENCES medico(id_medico) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 6. Tabla: Vacaciones (Para médicos y empleados)
+CREATE TABLE vacaciones (
+    id_vacaciones INT AUTO_INCREMENT PRIMARY KEY,
+    id_persona INT NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    estado ENUM('Planificada', 'Disfrutada', 'Cancelada') DEFAULT 'Planificada',
+    CONSTRAINT chk_fechas_vac CHECK (fecha_fin >= fecha_inicio),
+    FOREIGN KEY (id_persona) REFERENCES persona(id_persona) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 7. Tabla: Paciente
+CREATE TABLE paciente (
+    id_paciente INT AUTO_INCREMENT PRIMARY KEY,
+    num_historial_clinico VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(50) NOT NULL,
+    apellidos VARCHAR(100) NOT NULL,
+    dni VARCHAR(12) UNIQUE,
+    fecha_nacimiento DATE NOT NULL,
+    telefono VARCHAR(15),
+    id_medico_asignado INT,
+    FOREIGN KEY (id_medico_asignado) REFERENCES medico(id_medico) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+
+USE centro_salud;
+
+-- ========================================================
+-- 1. INSERTAR DATOS EN LA TABLA BASE: persona
+-- ========================================================
+INSERT INTO persona (id_persona, dni, nombre, apellidos, telefono, email, direccion) VALUES
+-- Médicos
+(1, '12345678A', 'Carlos', 'Gómez Navarro', '600111222', 'cgomez@salud.org', 'Calle Mayor 12, Madrid'),
+(2, '23456789B', 'Elena', 'Martínez Ruiz', '600222333', 'emartinez@salud.org', 'Av. Constitución 45, Madrid'),
+(3, '34567890C', 'Javier', 'López Fernández', '600333444', 'jlopez@salud.org', 'Plaza España 8, Madrid'),
+(4, '45678901D', 'Laura', 'Sánchez Vidal', '600444555', 'lsanchez@salud.org', 'Calle Sol 3, Madrid'),
+(5, '56789012E', 'David', 'Rodríguez Toro', '600555666', 'drodriguez@salud.org', 'Calle Luna 19, Madrid'),
+
+-- Empleados no médicos
+(6, '67890123F', 'Marta', 'Pérez García', '611111222', 'mperez@salud.org', 'Calle Gran Vía 100, Madrid'),
+(7, '78901234G', 'Alberto', 'Romero Díaz', '611222333', 'aromero@salud.org', 'Calle Álcala 50, Madrid'),
+(8, '89012345H', 'Lucía', 'Torres Moreno', '611333444', 'ltorres@salud.org', 'Paseo de la Castellana 200, Madrid'),
+(9, '90123456I', 'Pablo', 'Navarro Castro', '611444555', 'pnavarro@salud.org', 'Calle Atocha 15, Madrid');
+
+
+-- ========================================================
+-- 2. INSERTAR DATOS EN LA TABLA: medico
+-- ========================================================
+INSERT INTO medico (id_medico, num_colegiado, tipo_medico) VALUES
+(1, 'COL-280111', 'Titular'),
+(2, 'COL-280222', 'Titular'),
+(3, 'COL-280333', 'Interino'),
+(4, 'COL-280444', 'Sustituto'),
+(5, 'COL-280555', 'Sustituto');
+
+
+-- ========================================================
+-- 3. INSERTAR DATOS EN LA TABLA: empleado (No médicos)
+-- ========================================================
+INSERT INTO empleado (id_empleado, tipo_empleado, fecha_contratacion) VALUES
+(6, 'ATS', '2018-03-15'),
+(7, 'Auxiliar', '2020-06-01'),
+(8, 'Celador', '2021-09-10'),
+(9, 'Administrativo', '2019-01-20');
+
+
+-- ========================================================
+-- 4. INSERTAR DATOS EN LA TABLA: horario_medico
+-- ========================================================
+INSERT INTO horario_medico (id_medico, dia_semana, hora_inicio, hora_fin) VALUES
+-- Dr. Carlos Gómez (Titular)
+(1, 'Lunes', '08:00:00', '15:00:00'),
+(1, 'Martes', '08:00:00', '15:00:00'),
+(1, 'Miercoles', '08:00:00', '15:00:00'),
+(1, 'Jueves', '08:00:00', '15:00:00'),
+(1, 'Viernes', '08:00:00', '15:00:00'),
+
+-- Dra. Elena Martínez (Titular)
+(2, 'Lunes', '15:00:00', '22:00:00'),
+(2, 'Martes', '15:00:00', '22:00:00'),
+(2, 'Miercoles', '15:00:00', '22:00:00'),
+(2, 'Jueves', '15:00:00', '22:00:00'),
+
+-- Dr. Javier López (Interino)
+(3, 'Lunes', '09:00:00', '14:00:00'),
+(3, 'Miercoles', '09:00:00', '14:00:00'),
+(3, 'Viernes', '09:00:00', '14:00:00'),
+
+-- Dra. Laura Sánchez (Sustituta - Horario durante reemplazo)
+(4, 'Lunes', '08:00:00', '15:00:00'),
+(4, 'Martes', '08:00:00', '15:00:00');
+
+
+-- ========================================================
+-- 5. INSERTAR DATOS EN LA TABLA: sustitucion
+-- ========================================================
+INSERT INTO sustitucion (id_medico_sustituido, id_medico_sustituto, fecha_inicio, fecha_fin) VALUES
+-- La Dra. Laura sustituye al Dr. Carlos durante sus vacaciones de verano
+(1, 4, '2026-08-01', '2026-08-15'),
+-- El Dr. David sustituye al Dr. Javier por baja temporal
+(3, 5, '2026-09-01', '2026-09-30');
+
+
+-- ========================================================
+-- 6. INSERTAR DATOS EN LA TABLA: vacaciones
+-- ========================================================
+INSERT INTO vacaciones (id_persona, fecha_inicio, fecha_fin, estado) VALUES
+-- Vacaciones disfrutadas / activas de médicos
+(1, '2026-08-01', '2026-08-15', 'Disfrutada'),
+(2, '2026-08-10', '2026-08-20', 'Disfrutada'),
+(3, '2026-12-20', '2026-12-31', 'Planificada'),
+
+-- Vacaciones de empleados
+(6, '2026-07-01', '2026-07-15', 'Disfrutada'),
+(7, '2026-08-05', '2026-08-19', 'Disfrutada'),
+(9, '2026-09-10', '2026-09-25', 'Planificada');
+
+
+-- ========================================================
+-- 7. INSERTAR DATOS EN LA TABLA: paciente
+-- ========================================================
+INSERT INTO paciente (num_historial_clinico, nombre, apellidos, dni, fecha_nacimiento, telefono, id_medico_asignado) VALUES
+('HC-2026-001', 'Ana', 'Ruiz Morales', '11223344X', '1985-04-12', '622111000', 1),
+('HC-2026-002', 'Miguel', 'Herrero Ortiz', '22334455Y', '1990-11-23', '622222000', 1),
+('HC-2026-003', 'Carmen', 'Serrano Vega', '33445566Z', '1972-01-30', '622333000', 2),
+('HC-2026-004', 'Jorge', 'Mendoza Gil', '44556677W', '2001-07-05', '622444000', 2),
+('HC-2026-005', 'Sofia', 'Iglesias Ramos', '55667788V', '1965-09-18', '622555000', 3),
+('HC-2026-006', 'Daniel', 'Castro Benítez', '66778899U', '1998-03-25', '622666000', 1);
+
+
+select m.id_medico, count(p.id_paciente) as numero_pacientes from medico m left join paciente p on m.id_medico = p.id_medico_asignado group by m.id_medico;
+
+select e.id_empleado, p.nombre, p.apellidos, coalesce(sum(datediff(v.fecha_fin, v.fecha_inicio) + 1), 0) as total_dias from empleado e join persona p on e.id_empleado = p.id_persona left join vacaciones v on p.id_persona = v.id_persona and (v.estado = 'planificada' or v.estado = 'disfrutada') group by e.id_empleado, p.nombre, p.apellidos;
+
+
+select m.id_medico, m.num_colegiado, sum(time_to_sec(timediff(hm.hora_fin, hm.hora_inicio))/3600) as total_horas from medico m join horario_medico hm on m.id_medico = hm.id_medico group by m.id_medico, m.num_colegiado order by total_horas desc;
+
+
+select s.id_medico_sustituto, count(s.id_sustitucion) as total_sustituciones from sustitucion s group by s.id_medico_sustituto;
+
+
+select count(*) as medico_en_sustitucion from sustitucion where curdate() between fecha_inicio and fecha_fin;
+
+
+select id_medico, dia_semana, sum(time_to_sec(timediff(hora_fin, hora_inicio))/3600) as horas_totales from horario_medico group by id_medico, dia_semana;
+
+
+select m.id_medico, m.num_colegiado, count(p.id_paciente) as cantidad_pacientes from medico m join paciente p on m.id_medico = p.id_medico_asignado group by m.id_medico, m.num_colegiado order by cantidad_pacientes desc limit 1;
+
+select e.id_empleado, p.nombre, p.apellidos from empleado e join persona p on e.id_empleado = p.id_persona join vacaciones v on p.id_persona = v.id_persona where v.estado = 'disfrutada' group by e.id_empleado, p.nombre, p.apellidos having sum(datediff(v.fecha_fin, v.fecha_inicio)) > 10;
